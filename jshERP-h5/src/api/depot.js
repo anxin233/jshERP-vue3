@@ -14,3 +14,8 @@ export function getAccount () {
 export function getPersonByNumType (type) {
   return request.get('/person/getPersonByNumType', { params: { type } })
 }
+
+// 指定仓库 + 条码的库存
+export function findStockByDepotAndBarCode (params) {
+  return request.get('/depotItem/findStockByDepotAndBarCode', { params })
+}

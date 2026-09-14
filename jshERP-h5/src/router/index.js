@@ -15,6 +15,24 @@ const routes = [
     meta: { title: '组件演示' }
   },
   {
+    path: '/sale/new',
+    name: 'sale-new',
+    component: () => import('@/views/sale/BillFormPage.vue'),
+    meta: { title: '开单' }
+  },
+  {
+    path: '/sale/edit/:number',
+    name: 'sale-edit',
+    component: () => import('@/views/sale/BillFormPage.vue'),
+    meta: { title: '编辑单据' }
+  },
+  {
+    path: '/bills/detail/:number',
+    name: 'bill-detail',
+    component: () => import('@/views/sale/BillDetail.vue'),
+    meta: { title: '单据详情' }
+  },
+  {
     path: '/',
     component: () => import('@/layout/TabBarLayout.vue'),
     redirect: '/home',

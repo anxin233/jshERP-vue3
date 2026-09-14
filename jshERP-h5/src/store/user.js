@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { login as loginApi, logout as logoutApi, getUserBtn } from '@/api/auth'
+import { login as loginApi, logout as logoutApi, getUserBtn, getMenus } from '@/api/auth'
 import { get, set } from '@/utils/storage'
 import {
   TOKEN_KEY,
@@ -8,6 +8,7 @@ import {
   BTN_ALL_KEY,
   BTN_MAP_KEY,
   BTN_LOADED_KEY,
+  MENU_URLS_KEY,
   clearAuthStorage
 } from '@/utils/auth'
 
@@ -30,6 +31,7 @@ export const useUserStore = defineStore('user', {
     btnAll: get(BTN_ALL_KEY) === true,
     btnStrMap: get(BTN_MAP_KEY) || {},
     btnLoaded: get(BTN_LOADED_KEY) === true,
+    menuUrls: get(MENU_URLS_KEY) || [],
     // 本次应用启动是否已向后端校验过登录态（不持久化，刷新后重新校验）
     sessionChecked: false
   }),
@@ -51,6 +53,11 @@ export const useUserStore = defineStore('user', {
       this.token = data.token || ''
       this.userId = (data.user && data.user.id) || ''
       this.userInfo = data.user || null
+      this.menuUrls = []
+      this.btnAll = false
+      this.btnStrMap = {}
+      this.btnLoaded = false
+      this.sessionChecked = false
       set(TOKEN_KEY, this.token)
       set(USER_ID_KEY, this.userId)
       set(USER_INFO_KEY, this.userInfo)
@@ -79,8 +86,40 @@ export const useUserStore = defineStore('user', {
         set(BTN_ALL_KEY, this.btnAll)
         set(BTN_MAP_KEY, this.btnStrMap)
         set(BTN_LOADED_KEY, true)
+        await this.loadMenus()
       }
       return this.btnStrMap
+    },
+    async loadMenus () {
+      try {
+        const userId = this.userId || get(USER_ID_KEY)
+        const res = await getMenus({ pNumber: 0, userId: Number(userId) || userId })
+        const urls = []
+        const walk = (list) => {
+          (list || []).forEach((item) => {
+            if (item && item.url) urls.push(item.url)
+            walk(item && item.children)
+          })
+        }
+        walk(res)
+        if (urls.length) {
+          this.menuUrls = urls
+          set(MENU_URLS_KEY, urls)
+        }
+      } catch {
+        // 菜单加载失败不影响按钮权限
+      }
+    },
+    // 严格菜单可见性（不使用按钮兜底）
+    hasMenuStrict (url) {
+      if (this.btnAll) return true
+      return this.menuUrls.indexOf(url) !== -1
+    },
+    hasMenu (url) {
+      if (this.btnAll) return true
+      if (this.menuUrls.indexOf(url) !== -1) return true
+      // 菜单接口异常时的兜底：拥有该菜单下任意按钮权限即视为可见
+      return Object.prototype.hasOwnProperty.call(this.btnStrMap || {}, url)
     },
     // 按钮权限判断：code 见 26 号文档（1 编辑 / 2 审核 / 7 反审核 / 3 导出 / 4 启用禁用 / 5 打印 / 6 作废）
     hasBtn (url, code) {
@@ -105,6 +144,7 @@ export const useUserStore = defineStore('user', {
       this.btnStrMap = {}
       this.btnLoaded = false
       this.sessionChecked = false
+      this.menuUrls = []
       clearAuthStorage()
     }
   }

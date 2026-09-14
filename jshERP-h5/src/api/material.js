@@ -14,3 +14,13 @@ export function getMaterialByParam (q) {
 export function getMaterialByBarCode (params) {
   return request.get('/material/getMaterialByBarCode', { params })
 }
+
+// 商品库存报表（分页；depotIds 逗号串、materialParam 关键词、zeroStock 是否含零库存）
+export function getListWithStock (params) {
+  return request.get('/material/getListWithStock', { params })
+}
+
+// 商品各仓库库存分布
+export function getMaterialDepotStock (params) {
+  return request.get('/material/getMaterialDepotStock', { params })
+}

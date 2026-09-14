@@ -27,3 +27,8 @@ export function getCheckcodeFlag () {
 export function getAppVersion () {
   return request.get('/platformConfig/getPlatform/appVersion')
 }
+
+// 当前用户可见菜单（权限过滤后的菜单树）
+export function getMenus (data) {
+  return request.post('/function/findMenuByPNumber', data)
+}

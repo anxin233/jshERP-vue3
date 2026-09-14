@@ -6,6 +6,7 @@ import router from './router'
 import { useUserStore } from '@/store/user'
 import 'vant/es/toast/style'
 import 'vant/es/dialog/style'
+import 'vant/es/image-preview/style'
 import '@/styles/common.less'
 
 const app = createApp(App)

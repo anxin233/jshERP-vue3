@@ -118,8 +118,11 @@ function onSearch (val) {
   }, 300)
 }
 
+let requesting = false
+
 async function loadMore () {
-  if (loading.value) return
+  if (requesting) return
+  requesting = true
   loading.value = true
   try {
     const res = await getMaterialBySelect({
@@ -140,6 +143,7 @@ async function loadMore () {
     finished.value = true
   } finally {
     loading.value = false
+    requesting = false
   }
 }
 
