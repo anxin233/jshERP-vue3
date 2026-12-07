@@ -1,16 +1,33 @@
 /**
- * 从 Icons.vue 图标名 + 手工别名生成 legacy-icon-asn.js
+ * 从 Icons.vue、全局静态 <legacy-icon type="..."> 及 Flyway 菜单 SQL + 手工别名生成 legacy-icon-asn.js
  * 运行: node scripts/generate-legacy-icon-asn.js
  */
 const fs = require('fs')
 const path = require('path')
 
 const asnDir = path.join(__dirname, '../node_modules/@ant-design/icons-svg/es/asn')
-const vuePath = path.join(__dirname, '../src/views/system/modules/icon/Icons.vue')
-const outPath = path.join(__dirname, '../src/components/legacy/legacy-icon-asn.js')
+const srcDir = path.join(__dirname, '../src')
+const vuePath = path.join(srcDir, 'views/system/modules/icon/Icons.vue')
+const migrationDir = path.join(__dirname, '../../jshERP-boot/src/main/resources/db/migration')
+const outPath = path.join(srcDir, 'components/legacy/legacy-icon-asn.js')
 
-const src = fs.readFileSync(vuePath, 'utf8')
+function walkFiles (dir, exts, out = []) {
+  if (!fs.existsSync(dir)) return out
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) {
+      walkFiles(full, exts, out)
+    } else if (exts.some((ext) => entry.name.endsWith(ext))) {
+      out.push(full)
+    }
+  }
+  return out
+}
+
 const iconNames = new Set()
+
+// 1. Icons.vue 列表
+const src = fs.readFileSync(vuePath, 'utf8')
 const re = /const \w+Icons = \[([^\]]+)\]/g
 let m
 while ((m = re.exec(src))) {
@@ -18,6 +35,28 @@ while ((m = re.exec(src))) {
     const name = part.trim().replace(/['"]/g, '')
     if (name) iconNames.add(name)
   })
+}
+
+// 2. 全量静态 <legacy-icon type="..." /> 引用（排除动态绑定 :type="..."）
+const staticTagRe = /<legacy-icon\b[^>]*\s+type=["']([a-z0-9-]+)["']/g
+for (const file of walkFiles(srcDir, ['.vue', '.js'])) {
+  const text = fs.readFileSync(file, 'utf8')
+  let sm
+  while ((sm = staticTagRe.exec(text))) {
+    iconNames.add(sm[1])
+  }
+}
+
+// 3. Flyway 菜单 SQL 中的 icon 字段
+if (fs.existsSync(migrationDir)) {
+  const setIconRe = /SET\s+`?icon`?\s*=\s*'([a-z0-9-]+)'/gi
+  for (const file of fs.readdirSync(migrationDir).filter((f) => /^V\d+__.*\.sql$/i.test(f))) {
+    const text = fs.readFileSync(path.join(migrationDir, file), 'utf8')
+    let im
+    while ((im = setIconRe.exec(text))) {
+      iconNames.add(im[1])
+    }
+  }
 }
 
 /** 旧版 type 别名（无独立 ASN 或语义映射） */
@@ -78,8 +117,8 @@ const mapEntries = [...keyToAsn.entries()]
 
 const content = `/**
  * 旧 type 到 @ant-design/icons-svg 定义的映射（绕过 icons-vue Outlined 组件在 compat 下丢 prop）
- * 由 scripts/generate-legacy-icon-asn.js 根据 Icons.vue 自动生成，勿手改后又被覆盖。
- * 重新生成: node scripts/generate-legacy-icon-asn.js
+ * 由 scripts/generate-legacy-icon-asn.js 根据 Icons.vue、模板静态引用与菜单 SQL 自动生成，勿手改后又被覆盖。
+ * 重新生成: npm run generate:icons
  */
 ${importLines.join('\n')}
 
@@ -112,5 +151,5 @@ console.log('Wrote', outPath)
 console.log('Mapped icons:', keyToAsn.size)
 const unmapped = [...iconNames].filter((i) => !keyToAsn.has(i))
 if (unmapped.length) {
-  console.log('Icons.vue entries without ASN (' + unmapped.length + '):', unmapped.slice(0, 20).join(', '), unmapped.length > 20 ? '...' : '')
+  console.log('Entries without ASN (' + unmapped.length + '):', unmapped.slice(0, 20).join(', '), unmapped.length > 20 ? '...' : '')
 }

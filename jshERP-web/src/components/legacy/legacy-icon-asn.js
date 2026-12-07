@@ -1,7 +1,7 @@
 /**
  * 旧 type 到 @ant-design/icons-svg 定义的映射（绕过 icons-vue Outlined 组件在 compat 下丢 prop）
- * 由 scripts/generate-legacy-icon-asn.js 根据 Icons.vue 自动生成，勿手改后又被覆盖。
- * 重新生成: node scripts/generate-legacy-icon-asn.js
+ * 由 scripts/generate-legacy-icon-asn.js 根据 Icons.vue、模板静态引用与菜单 SQL 自动生成，勿手改后又被覆盖。
+ * 重新生成: npm run generate:icons
  */
 import AlertOutlined from '@ant-design/icons-svg/es/asn/AlertOutlined'
 import AlibabaOutlined from '@ant-design/icons-svg/es/asn/AlibabaOutlined'
@@ -15,6 +15,7 @@ import AliyunOutlined from '@ant-design/icons-svg/es/asn/AliyunOutlined'
 import AmazonOutlined from '@ant-design/icons-svg/es/asn/AmazonOutlined'
 import AndroidOutlined from '@ant-design/icons-svg/es/asn/AndroidOutlined'
 import AntDesignOutlined from '@ant-design/icons-svg/es/asn/AntDesignOutlined'
+import ApartmentOutlined from '@ant-design/icons-svg/es/asn/ApartmentOutlined'
 import ApiOutlined from '@ant-design/icons-svg/es/asn/ApiOutlined'
 import AppleOutlined from '@ant-design/icons-svg/es/asn/AppleOutlined'
 import AppstoreOutlined from '@ant-design/icons-svg/es/asn/AppstoreOutlined'
@@ -159,10 +160,12 @@ import HddOutlined from '@ant-design/icons-svg/es/asn/HddOutlined'
 import HeartOutlined from '@ant-design/icons-svg/es/asn/HeartOutlined'
 import HeatMapOutlined from '@ant-design/icons-svg/es/asn/HeatMapOutlined'
 import HighlightOutlined from '@ant-design/icons-svg/es/asn/HighlightOutlined'
+import HistoryOutlined from '@ant-design/icons-svg/es/asn/HistoryOutlined'
 import HourglassOutlined from '@ant-design/icons-svg/es/asn/HourglassOutlined'
 import Html5Outlined from '@ant-design/icons-svg/es/asn/Html5Outlined'
 import IdcardOutlined from '@ant-design/icons-svg/es/asn/IdcardOutlined'
 import IeOutlined from '@ant-design/icons-svg/es/asn/IeOutlined'
+import ImportOutlined from '@ant-design/icons-svg/es/asn/ImportOutlined'
 import InboxOutlined from '@ant-design/icons-svg/es/asn/InboxOutlined'
 import InfoCircleOutlined from '@ant-design/icons-svg/es/asn/InfoCircleOutlined'
 import InfoOutlined from '@ant-design/icons-svg/es/asn/InfoOutlined'
@@ -302,6 +305,7 @@ import TwitterOutlined from '@ant-design/icons-svg/es/asn/TwitterOutlined'
 import UnderlineOutlined from '@ant-design/icons-svg/es/asn/UnderlineOutlined'
 import UndoOutlined from '@ant-design/icons-svg/es/asn/UndoOutlined'
 import UnlockOutlined from '@ant-design/icons-svg/es/asn/UnlockOutlined'
+import UnorderedListOutlined from '@ant-design/icons-svg/es/asn/UnorderedListOutlined'
 import UpCircleOutlined from '@ant-design/icons-svg/es/asn/UpCircleOutlined'
 import UpOutlined from '@ant-design/icons-svg/es/asn/UpOutlined'
 import UpSquareOutlined from '@ant-design/icons-svg/es/asn/UpSquareOutlined'
@@ -345,6 +349,7 @@ export const outlinedIconAsn = {
   amazon: AmazonOutlined,
   android: AndroidOutlined,
   'ant-design': AntDesignOutlined,
+  apartment: ApartmentOutlined,
   api: ApiOutlined,
   apple: AppleOutlined,
   appstore: AppstoreOutlined,
@@ -491,11 +496,13 @@ export const outlinedIconAsn = {
   heart: HeartOutlined,
   'heat-map': HeatMapOutlined,
   highlight: HighlightOutlined,
+  history: HistoryOutlined,
   home: DashboardOutlined,
   hourglass: HourglassOutlined,
   html5: Html5Outlined,
   idcard: IdcardOutlined,
   ie: IeOutlined,
+  import: ImportOutlined,
   inbox: InboxOutlined,
   info: InfoOutlined,
   'info-circle': InfoCircleOutlined,
@@ -642,6 +649,7 @@ export const outlinedIconAsn = {
   underline: UnderlineOutlined,
   undo: UndoOutlined,
   unlock: UnlockOutlined,
+  'unordered-list': UnorderedListOutlined,
   up: UpOutlined,
   'up-circle': UpCircleOutlined,
   'up-circle-o': UpCircleOutlined,
