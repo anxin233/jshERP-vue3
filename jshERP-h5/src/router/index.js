@@ -33,6 +33,66 @@ const routes = [
     meta: { title: '单据详情' }
   },
   {
+    path: '/base',
+    name: 'base-index',
+    component: () => import('@/views/base/index.vue'),
+    meta: { title: '基础资料' }
+  },
+  {
+    path: '/base/list/:type',
+    name: 'base-list',
+    component: () => import('@/views/base/BaseListPage.vue'),
+    meta: { title: '基础资料' }
+  },
+  {
+    path: '/base/edit/:type/:id?',
+    name: 'base-edit',
+    component: () => import('@/views/base/BaseFormPage.vue'),
+    meta: { title: '编辑资料' }
+  },
+  {
+    path: '/base/material',
+    name: 'material-light-list',
+    component: () => import('@/views/base/MaterialListPage.vue'),
+    meta: { title: '商品轻维护' }
+  },
+  {
+    path: '/base/material/edit/:id',
+    name: 'material-light-edit',
+    component: () => import('@/views/base/MaterialEditPage.vue'),
+    meta: { title: '编辑商品' }
+  },
+  {
+    path: '/finance',
+    name: 'finance-index',
+    component: () => import('@/views/finance/index.vue'),
+    meta: { title: '财务管理' }
+  },
+  {
+    path: '/finance/list/:type',
+    name: 'finance-list',
+    component: () => import('@/views/finance/FinanceListPage.vue'),
+    meta: { title: '财务单据' }
+  },
+  {
+    path: '/finance/new',
+    name: 'finance-new',
+    component: () => import('@/views/finance/FinanceFormPage.vue'),
+    meta: { title: '新增财务单据' }
+  },
+  {
+    path: '/finance/edit/:id',
+    name: 'finance-edit',
+    component: () => import('@/views/finance/FinanceFormPage.vue'),
+    meta: { title: '编辑财务单据' }
+  },
+  {
+    path: '/finance/detail/:id',
+    name: 'finance-detail',
+    component: () => import('@/views/finance/FinanceDetailPage.vue'),
+    meta: { title: '财务单据详情' }
+  },
+  {
     path: '/',
     component: () => import('@/layout/TabBarLayout.vue'),
     redirect: '/home',

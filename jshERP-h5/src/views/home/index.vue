@@ -73,6 +73,20 @@ const ENTRIES = [
     icon: 'orders-o',
     route: { path: '/bills' },
     anyMenus: ['/bill/retail_out', '/bill/retail_back', '/bill/sale_out', '/bill/sale_back', '/bill/purchase_in', '/bill/purchase_back']
+  },
+  {
+    key: 'base',
+    text: '基础资料',
+    icon: 'records-o',
+    route: { path: '/base' },
+    anyMenus: ['/system/vendor', '/system/customer', '/system/member', '/system/depot', '/system/account', '/system/in_out_item', '/system/person', '/material/material']
+  },
+  {
+    key: 'finance',
+    text: '财务管理',
+    icon: 'gold-coin-o',
+    route: { path: '/finance' },
+    anyMenus: ['/financial/money_in', '/financial/money_out', '/financial/giro', '/financial/item_in', '/financial/item_out', '/financial/advance_in']
   }
 ]
 

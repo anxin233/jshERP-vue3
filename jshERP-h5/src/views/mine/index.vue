@@ -19,6 +19,20 @@
       class="mine__group"
     >
       <van-cell
+        title="基础资料"
+        label="客户/供应商/会员/仓库/账户等"
+        is-link
+        data-test="mine-base"
+        @click="goBase"
+      />
+      <van-cell
+        title="财务管理"
+        label="收款/付款/转账/收入/支出/收预付款"
+        is-link
+        data-test="mine-finance"
+        @click="goFinance"
+      />
+      <van-cell
         title="修改密码"
         is-link
         @click="pwdVisible = true"
@@ -140,6 +154,14 @@ async function submitPwd () {
   } finally {
     pwdSubmitting.value = false
   }
+}
+
+function goBase () {
+  router.push('/base')
+}
+
+function goFinance () {
+  router.push('/finance')
 }
 
 function handleLogout () {

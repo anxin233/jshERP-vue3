@@ -36,7 +36,7 @@ colima start && (cd deploy/dev && docker compose up -d)
 # 凭据在 deploy/dev/.env：MySQL root/jsherp_dev_root，Redis 密码 jsherp_dev_redis
 
 # 后端 jshERP-boot（Java 11，本机默认 java 已是 11）
-mvn spring-boot:run              # 默认即连本机库（application.yml 默认已本地化）
+mvn spring-boot:run -Dspring-boot.run.profiles=local   # 必须带 local：该 profile 关闭 Flyway 校验（老库 baseline 的 V1~V13 checksum 为 NULL）
 mvn clean package -DskipTests    # 产物 target/jshERP.jar
 java -jar target/jshERP.jar --spring.profiles.active=local
 mvn mybatis-generator:generate   # Entity / Mapper / XML 生成
