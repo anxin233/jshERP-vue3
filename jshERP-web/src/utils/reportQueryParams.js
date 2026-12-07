@@ -2,16 +2,26 @@
  * 纯函数：报表/对账/日志列表的后端查询参数白名单构造器（无浏览器/Vite 依赖，可独立单测）
  */
 
+function trimOrEmpty(val) {
+  return val != null ? String(val).trim() : ''
+}
+
 export function filterObj(obj) {
   if (!(typeof obj === 'object') || obj === null) {
     return
   }
 
   for (const key in obj) {
-    if (
-      Object.prototype.hasOwnProperty.call(obj, key) &&
-      (obj[key] == null || obj[key] === undefined || obj[key] === '')
-    ) {
+    if (!Object.prototype.hasOwnProperty.call(obj, key)) continue
+    const val = obj[key]
+    if (typeof val === 'string') {
+      const trimmed = val.trim()
+      if (trimmed === '') {
+        delete obj[key]
+      } else {
+        obj[key] = trimmed
+      }
+    } else if (val == null || val === undefined) {
       delete obj[key]
     }
   }
@@ -21,7 +31,7 @@ export function filterObj(obj) {
 /** 采购/销售/零售统计：仅传后端白名单参数，避免 createTimeRange、isorter 等导致 400 */
 export function buildBuySaleReportQueryParams(queryParam, ipagination) {
   let param = {
-    materialParam: queryParam.materialParam != null ? queryParam.materialParam : '',
+    materialParam: trimOrEmpty(queryParam.materialParam),
     beginTime: queryParam.beginTime,
     endTime: queryParam.endTime,
     mpList: queryParam.mpList,
@@ -33,7 +43,7 @@ export function buildBuySaleReportQueryParams(queryParam, ipagination) {
     pageSize: ipagination.pageSize - 1
   }
   param = filterObj(param)
-  param.materialParam = queryParam.materialParam != null ? queryParam.materialParam : ''
+  param.materialParam = trimOrEmpty(queryParam.materialParam)
   if (param.beginTime == null) param.beginTime = queryParam.beginTime || ''
   if (param.endTime == null) param.endTime = queryParam.endTime || ''
   return param
@@ -42,7 +52,7 @@ export function buildBuySaleReportQueryParams(queryParam, ipagination) {
 /** 进销存统计列表查询参数 */
 export function buildInOutStockQueryParams(queryParam, ipagination, depotSelected) {
   let param = {
-    materialParam: queryParam.materialParam != null ? queryParam.materialParam : '',
+    materialParam: trimOrEmpty(queryParam.materialParam),
     beginTime: queryParam.beginTime,
     endTime: queryParam.endTime,
     mpList: queryParam.mpList,
@@ -54,7 +64,7 @@ export function buildInOutStockQueryParams(queryParam, ipagination, depotSelecte
     param.depotIds = depotSelected.join()
   }
   param = filterObj(param)
-  param.materialParam = queryParam.materialParam != null ? queryParam.materialParam : ''
+  param.materialParam = trimOrEmpty(queryParam.materialParam)
   if (param.beginTime == null) param.beginTime = queryParam.beginTime || ''
   if (param.endTime == null) param.endTime = queryParam.endTime || ''
   return param
@@ -63,7 +73,7 @@ export function buildInOutStockQueryParams(queryParam, ipagination, depotSelecte
 /** 进销存统计总计金额查询参数 */
 export function buildInOutStockCountMoneyParams(queryParam, depotSelected) {
   let param = {
-    materialParam: queryParam.materialParam != null ? queryParam.materialParam : '',
+    materialParam: trimOrEmpty(queryParam.materialParam),
     endTime: queryParam.endTime,
     categoryId: queryParam.categoryId
   }
@@ -71,7 +81,7 @@ export function buildInOutStockCountMoneyParams(queryParam, depotSelected) {
     param.depotIds = depotSelected.join()
   }
   param = filterObj(param)
-  param.materialParam = queryParam.materialParam != null ? queryParam.materialParam : ''
+  param.materialParam = trimOrEmpty(queryParam.materialParam)
   if (param.endTime == null) param.endTime = queryParam.endTime || ''
   return param
 }
@@ -81,8 +91,8 @@ export function buildInOutDetailQueryParams(queryParam, ipagination, isorter) {
   const sort = isorter || {}
   let param = {
     organId: queryParam.organId,
-    number: queryParam.number != null ? queryParam.number : '',
-    materialParam: queryParam.materialParam != null ? queryParam.materialParam : '',
+    number: trimOrEmpty(queryParam.number),
+    materialParam: trimOrEmpty(queryParam.materialParam),
     depotId: queryParam.depotId,
     beginTime: queryParam.beginTime,
     endTime: queryParam.endTime,
@@ -90,16 +100,16 @@ export function buildInOutDetailQueryParams(queryParam, ipagination, isorter) {
     creator: queryParam.creator,
     categoryId: queryParam.categoryId,
     organizationId: queryParam.organizationId,
-    remark: queryParam.remark != null ? queryParam.remark : '',
+    remark: trimOrEmpty(queryParam.remark),
     column: sort.column || 'createTime',
     order: sort.order || 'desc',
     currentPage: ipagination.current,
     pageSize: ipagination.pageSize - 1
   }
   param = filterObj(param)
-  param.number = queryParam.number != null ? queryParam.number : ''
-  param.materialParam = queryParam.materialParam != null ? queryParam.materialParam : ''
-  param.remark = queryParam.remark != null ? queryParam.remark : ''
+  param.number = trimOrEmpty(queryParam.number)
+  param.materialParam = trimOrEmpty(queryParam.materialParam)
+  param.remark = trimOrEmpty(queryParam.remark)
   param.type = queryParam.type || ''
   if (param.beginTime == null) param.beginTime = queryParam.beginTime || ''
   if (param.endTime == null) param.endTime = queryParam.endTime || ''
@@ -110,8 +120,8 @@ export function buildInOutDetailQueryParams(queryParam, ipagination, isorter) {
 export function buildAllocationDetailQueryParams(queryParam, ipagination, isorter) {
   const sort = isorter || {}
   let param = {
-    number: queryParam.number != null ? queryParam.number : '',
-    materialParam: queryParam.materialParam != null ? queryParam.materialParam : '',
+    number: trimOrEmpty(queryParam.number),
+    materialParam: trimOrEmpty(queryParam.materialParam),
     depotId: queryParam.depotId,
     depotIdF: queryParam.depotIdF,
     categoryId: queryParam.categoryId,
@@ -119,16 +129,16 @@ export function buildAllocationDetailQueryParams(queryParam, ipagination, isorte
     beginTime: queryParam.beginTime,
     endTime: queryParam.endTime,
     subType: queryParam.subType,
-    remark: queryParam.remark != null ? queryParam.remark : '',
+    remark: trimOrEmpty(queryParam.remark),
     column: sort.column || 'createTime',
     order: sort.order || 'desc',
     currentPage: ipagination.current,
     pageSize: ipagination.pageSize - 1
   }
   param = filterObj(param)
-  param.number = queryParam.number != null ? queryParam.number : ''
-  param.materialParam = queryParam.materialParam != null ? queryParam.materialParam : ''
-  param.remark = queryParam.remark != null ? queryParam.remark : ''
+  param.number = trimOrEmpty(queryParam.number)
+  param.materialParam = trimOrEmpty(queryParam.materialParam)
+  param.remark = trimOrEmpty(queryParam.remark)
   param.subType = queryParam.subType || '调拨'
   if (param.beginTime == null) param.beginTime = queryParam.beginTime || ''
   if (param.endTime == null) param.endTime = queryParam.endTime || ''
@@ -139,7 +149,7 @@ export function buildAllocationDetailQueryParams(queryParam, ipagination, isorte
 export function buildInOutMaterialCountQueryParams(queryParam, ipagination, isorter) {
   const sort = isorter || {}
   let param = {
-    materialParam: queryParam.materialParam != null ? queryParam.materialParam : '',
+    materialParam: trimOrEmpty(queryParam.materialParam),
     beginTime: queryParam.beginTime,
     endTime: queryParam.endTime,
     type: queryParam.type,
@@ -153,7 +163,7 @@ export function buildInOutMaterialCountQueryParams(queryParam, ipagination, isor
     pageSize: ipagination.pageSize - 1
   }
   param = filterObj(param)
-  param.materialParam = queryParam.materialParam != null ? queryParam.materialParam : ''
+  param.materialParam = trimOrEmpty(queryParam.materialParam)
   param.type = queryParam.type || ''
   if (param.beginTime == null) param.beginTime = queryParam.beginTime || ''
   if (param.endTime == null) param.endTime = queryParam.endTime || ''

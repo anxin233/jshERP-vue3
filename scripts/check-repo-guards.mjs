@@ -278,14 +278,93 @@ export function checkReportQueryWhitelist(rootDir = DEFAULT_ROOT) {
   return errors
 }
 
-/** 8. MyBatis 自定义 *MapperEx.java 必须有配套 *MapperEx.xml 且 namespace 一致 */
+const MBG_STANDARD_METHODS = new Set([
+  'countByExample',
+  'deleteByExample',
+  'deleteByPrimaryKey',
+  'insert',
+  'insertSelective',
+  'selectByExample',
+  'selectByExampleWithBLOBs',
+  'selectByPrimaryKey',
+  'updateByExampleSelective',
+  'updateByExampleWithBLOBs',
+  'updateByExample',
+  'updateByPrimaryKeySelective',
+  'updateByPrimaryKeyWithBLOBs',
+  'updateByPrimaryKey'
+])
+
+// 历史遗留非 MBG 手写基础 Mapper（RuoYi 风格字典模块），后续新增模块禁止效仿
+const LEGACY_NON_MBG_MAPPERS = new Set([
+  'SysDictDataMapper.java',
+  'SysDictTypeMapper.java'
+])
+
+function stripJavaAnnotations(src) {
+  let out = ''
+  let i = 0
+  while (i < src.length) {
+    if (src[i] === '@') {
+      i++
+      while (i < src.length && /[A-Za-z0-9_.$]/.test(src[i])) i++
+      let j = i
+      while (j < src.length && /\s/.test(src[j])) j++
+      if (src[j] === '(') {
+        let depth = 0
+        i = j
+        while (i < src.length) {
+          if (src[i] === '(') depth++
+          else if (src[i] === ')') {
+            depth--
+            if (depth === 0) {
+              i++
+              break
+            }
+          }
+          i++
+        }
+      }
+      out += ' '
+    } else {
+      out += src[i]
+      i++
+    }
+  }
+  return out
+}
+
+function extractInterfaceMethodNames(javaText) {
+  const noComments = javaText
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/[^\n]*/g, '')
+    .replace(/"(?:\\.|[^"\\])*"/g, '""')
+  const match = noComments.match(/\binterface\s+\w+[^{]*\{([\s\S]*)\}/)
+  if (!match) return []
+  const body = stripJavaAnnotations(match[1])
+  const methods = []
+  for (const rawStmt of body.split(';')) {
+    const stmt = rawStmt.trim()
+    if (!stmt || !stmt.includes('(')) continue
+    const beforeParen = stmt.slice(0, stmt.indexOf('(')).trim()
+    const nameMatch = beforeParen.match(/([A-Za-z_]\w*)$/)
+    if (nameMatch) {
+      methods.push(nameMatch[1])
+    }
+  }
+  return methods
+}
+
+/** 8. MyBatis 分层守护：*MapperEx.java 须有配套 XML，且禁止在基础 *Mapper.java 中添加非 MBG 自定义方法 */
 export function checkMyBatisMapperConvention(rootDir = DEFAULT_ROOT) {
   const errors = []
   const mDir = path.join(rootDir, 'jshERP-boot/src/main/java/com/jsh/erp/datasource/mappers')
   const xDir = path.join(rootDir, 'jshERP-boot/src/main/resources/mapper_xml')
   if (!fs.existsSync(mDir) || !fs.existsSync(xDir)) return errors
 
-  for (const file of fs.readdirSync(mDir).filter((f) => f.endsWith('MapperEx.java')).sort()) {
+  const javaFiles = fs.readdirSync(mDir).sort()
+
+  for (const file of javaFiles.filter((f) => f.endsWith('MapperEx.java'))) {
     const stem = file.replace(/\.java$/, '')
     const xmlPath = path.join(xDir, `${stem}.xml`)
     if (!fs.existsSync(xmlPath)) {
@@ -296,6 +375,18 @@ export function checkMyBatisMapperConvention(rootDir = DEFAULT_ROOT) {
     const expectedNs = `com.jsh.erp.datasource.mappers.${stem}`
     if (!xml.includes(`namespace="${expectedNs}"`)) {
       errors.push(`mapper_xml/${stem}.xml 的 namespace 与 ${expectedNs} 不匹配`)
+    }
+  }
+
+  for (const file of javaFiles.filter((f) => f.endsWith('Mapper.java') && !f.endsWith('MapperEx.java'))) {
+    if (LEGACY_NON_MBG_MAPPERS.has(file)) continue
+    const text = fs.readFileSync(path.join(mDir, file), 'utf8')
+    const customMethods = extractInterfaceMethodNames(text).filter((fn) => !MBG_STANDARD_METHODS.has(fn))
+    if (customMethods.length > 0) {
+      const stem = file.replace(/\.java$/, '')
+      errors.push(
+        `mappers/${file} 包含非 MBG 自定义方法 [${customMethods.join(', ')}]（请移至 ${stem}Ex.java 与 mapper_xml/${stem}Ex.xml）`
+      )
     }
   }
   return errors

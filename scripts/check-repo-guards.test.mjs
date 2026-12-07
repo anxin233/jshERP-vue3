@@ -17,6 +17,7 @@ import {
   runAllGuards
 } from './check-repo-guards.mjs'
 import {
+  filterObj,
   buildBuySaleReportQueryParams,
   buildInOutStockQueryParams,
   buildInOutDetailQueryParams,
@@ -176,4 +177,56 @@ test('reportQueryParams builders strip createTimeRange/field and coerce paginati
   const parsedSearch = JSON.parse(logParams.search)
   assert.equal(parsedSearch.operation, '登录')
   assert.equal('createTimeRange' in parsedSearch, false)
+})
+
+test('checkMyBatisMapperConvention forbids non-MBG custom methods in base *Mapper.java while allowing MBG and legacy allowlist', () => {
+  withTempDir((dir) => {
+    writeFile(dir, 'jshERP-boot/src/main/resources/mapper_xml/.keep', '')
+    writeFile(
+      dir,
+      'jshERP-boot/src/main/java/com/jsh/erp/datasource/mappers/GoodMapper.java',
+      'public interface GoodMapper {\n  long countByExample(Object ex);\n  int insertSelective(Object rec);\n  int updateByPrimaryKeySelective(@Param("r") Object r);\n}'
+    )
+    writeFile(
+      dir,
+      'jshERP-boot/src/main/java/com/jsh/erp/datasource/mappers/SysDictDataMapper.java',
+      'public interface SysDictDataMapper { List<Object> selectDictDataList(Object x); }'
+    )
+    writeFile(
+      dir,
+      'jshERP-boot/src/main/java/com/jsh/erp/datasource/mappers/SysNoticeMapper.java',
+      'public interface SysNoticeMapper {\n  int insert(Object rec);\n  @Select("SELECT count(*) FROM jsh_sys_notice")\n  List<SysNotice> selectActiveList(@Param("enabled") Boolean enabled);\n}'
+    )
+    const errs = checkMyBatisMapperConvention(dir)
+    assert.equal(errs.length, 1)
+    assert.ok(errs[0].includes('SysNoticeMapper.java'))
+    assert.ok(errs[0].includes('selectActiveList'))
+  })
+})
+
+test('filterObj and reportQueryParams trim strings and drop whitespace-only optional fields while preserving 0/false', () => {
+  const cleaned = filterObj({
+    mfrs: '  华为  ',
+    blankOnly: '   \t ',
+    empty: '',
+    nil: null,
+    undef: undefined,
+    zero: 0,
+    flag: false
+  })
+  assert.deepEqual(cleaned, { mfrs: '华为', zero: 0, flag: false })
+
+  const buySaleBlank = buildBuySaleReportQueryParams(
+    { materialParam: '   ', mpList: '   ', beginTime: '2026-01-01', endTime: '2026-01-31' },
+    { current: 1, pageSize: 11 }
+  )
+  assert.equal(buySaleBlank.materialParam, '')
+  assert.equal('mpList' in buySaleBlank, false)
+
+  const buySaleTrimmed = buildBuySaleReportQueryParams(
+    { materialParam: '  SKU1  ', mpList: '  m1,m2  ', beginTime: '2026-01-01', endTime: '2026-01-31' },
+    { current: 1, pageSize: 11 }
+  )
+  assert.equal(buySaleTrimmed.materialParam, 'SKU1')
+  assert.equal(buySaleTrimmed.mpList, 'm1,m2')
 })
