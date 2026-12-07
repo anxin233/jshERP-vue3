@@ -99,6 +99,30 @@ test('isPortOpen, waitForPort, and checkPortsAvailable detect TCP ports', async 
   assert.ok(Array.isArray(await checkPortsAvailable([])))
 })
 
+test('checkPortsAvailable detects IPv6 ::1 loopback port conflicts when host is omitted', async () => {
+  const server = net.createServer()
+  let boundIpv6 = true
+  try {
+    await new Promise((resolve, reject) => {
+      server.once('error', reject)
+      server.listen(0, '::1', resolve)
+    })
+  } catch {
+    boundIpv6 = false
+  }
+  if (!boundIpv6) return
+  const { port } = server.address()
+  try {
+    const conflicts = await checkPortsAvailable(['web'], undefined, {
+      web: { label: 'PC端', port }
+    })
+    assert.deepEqual(conflicts, [{ service: 'web', label: 'PC端', port }])
+  } finally {
+    server.close()
+    await new Promise((resolve) => server.once('close', resolve))
+  }
+})
+
 test('killProcessTree terminates parent and spawned grandchild process', async () => {
   const child = spawn(
     process.execPath,
@@ -114,6 +138,53 @@ test('killProcessTree terminates parent and spawned grandchild process', async (
   })
   assert.ok(grandchildPid > 0)
   await killProcessTree(child, { graceMs: 1000 })
-  await new Promise((r) => setTimeout(r, 150))
   assert.throws(() => process.kill(grandchildPid, 0))
+})
+
+test('killProcessTree escalates to SIGKILL when grandchild ignores SIGTERM after parent exits', async () => {
+  const child = spawn(
+    process.execPath,
+    [
+      '-e',
+      'const { spawn } = require("child_process"); const g = spawn(process.execPath, ["-e", "process.on(\'SIGTERM\', () => {}); setInterval(()=>{}, 1000)"]); console.log(g.pid); process.on("SIGTERM", () => process.exit(0)); setInterval(()=>{}, 1000);'
+    ],
+    { detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'ignore'] }
+  )
+  const grandchildPid = await new Promise((resolve, reject) => {
+    child.stdout.once('data', (d) => resolve(Number(String(d).trim())))
+    child.once('error', reject)
+  })
+  assert.ok(grandchildPid > 0)
+  try {
+    // Give grandchild time to register its SIGTERM handler
+    await new Promise((r) => setTimeout(r, 150))
+    await killProcessTree(child, { graceMs: 300 })
+    assert.throws(() => process.kill(grandchildPid, 0))
+  } finally {
+    try { process.kill(grandchildPid, 'SIGKILL') } catch {}
+  }
+})
+
+test('killProcessTree cleans up surviving grandchild even when direct child already exited', async () => {
+  const child = spawn(
+    process.execPath,
+    [
+      '-e',
+      'const { spawn } = require("child_process"); const g = spawn(process.execPath, ["-e", "process.on(\'SIGTERM\', () => {}); setInterval(()=>{}, 1000)"], { stdio: "ignore" }); console.log(g.pid); setTimeout(() => process.exit(1), 50);'
+    ],
+    { detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'ignore'] }
+  )
+  const grandchildPid = await new Promise((resolve, reject) => {
+    child.stdout.once('data', (d) => resolve(Number(String(d).trim())))
+    child.once('error', reject)
+  })
+  try {
+    await new Promise((resolve) => child.once('close', resolve))
+    await new Promise((r) => setTimeout(r, 120))
+    assert.doesNotThrow(() => process.kill(grandchildPid, 0))
+    await killProcessTree(child, { graceMs: 300 })
+    assert.throws(() => process.kill(grandchildPid, 0))
+  } finally {
+    try { process.kill(grandchildPid, 'SIGKILL') } catch {}
+  }
 })

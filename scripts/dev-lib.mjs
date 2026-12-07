@@ -207,12 +207,14 @@ export function checkNodeModules(rootDir, serviceKeys) {
   return missing
 }
 
-export async function checkPortsAvailable(serviceKeys, host = '127.0.0.1') {
+export async function checkPortsAvailable(serviceKeys, host, serviceMap = SERVICES) {
+  const hosts = host ? [host] : ['127.0.0.1', '::1']
   const checks = await Promise.all(
     serviceKeys.map(async (key) => {
-      const svc = SERVICES[key]
+      const svc = serviceMap[key]
       if (!svc) return null
-      const occupied = await isPortOpen(svc.port, host)
+      const probeResults = await Promise.all(hosts.map((h) => isPortOpen(svc.port, h)))
+      const occupied = probeResults.some(Boolean)
       return occupied ? { service: key, label: svc.label, port: svc.port } : null
     })
   )
@@ -240,27 +242,51 @@ export function createLinePrefixer(prefix, writeFn) {
   }
 }
 
-export function killProcessTree(child, { graceMs = 5000 } = {}) {
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function isPidAlive(targetPid) {
+  try {
+    process.kill(targetPid, 0)
+    return true
+  } catch (err) {
+    return err?.code === 'EPERM'
+  }
+}
+
+export async function killProcessTree(child, { graceMs = 5000 } = {}) {
   if (!child || !child.pid) {
-    return Promise.resolve()
+    return
   }
 
   const pid = child.pid
 
   if (IS_WIN) {
-    return new Promise((resolve) => {
+    await new Promise((resolve) => {
       const killer = spawn('taskkill', ['/pid', String(pid), '/t', '/f'], {
         stdio: 'ignore'
       })
       killer.once('close', () => resolve())
       killer.once('error', () => resolve())
     })
+    return
   }
 
-  const signalGroup = (sig) => {
+  const isTreeAlive = () => {
+    if (isPidAlive(-pid)) return true
+    return child.exitCode === null && child.signalCode === null && isPidAlive(pid)
+  }
+
+  const signalTree = (sig) => {
+    let sentGroup = false
     try {
       process.kill(-pid, sig)
+      sentGroup = true
     } catch {
+      // Group may not exist if child was not detached or already exited
+    }
+    if (!sentGroup) {
       try {
         process.kill(pid, sig)
       } catch {
@@ -269,27 +295,28 @@ export function killProcessTree(child, { graceMs = 5000 } = {}) {
     }
   }
 
-  if (child.exitCode !== null || child.signalCode !== null) {
-    signalGroup('SIGTERM')
-    return Promise.resolve()
+  if (!isTreeAlive()) {
+    return
   }
 
-  return new Promise((resolve) => {
-    let finished = false
-    const done = () => {
-      if (finished) return
-      finished = true
-      clearTimeout(timer)
-      resolve()
+  signalTree('SIGTERM')
+
+  const deadline = Date.now() + graceMs
+  while (Date.now() < deadline) {
+    if (!isTreeAlive()) {
+      return
     }
+    await sleep(40)
+  }
 
-    child.once('close', done)
-    signalGroup('SIGTERM')
-
-    const timer = setTimeout(() => {
-      signalGroup('SIGKILL')
-      done()
-    }, graceMs)
-    timer.unref?.()
-  })
+  if (isTreeAlive()) {
+    signalTree('SIGKILL')
+    const killDeadline = Date.now() + 1000
+    while (Date.now() < killDeadline) {
+      if (!isTreeAlive()) {
+        return
+      }
+      await sleep(30)
+    }
+  }
 }
