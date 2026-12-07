@@ -6,8 +6,11 @@
 
 ```text
 jshERP/
+├── package.json     # 根目录一键启动脚本入口（零依赖，非 workspaces）
+├── scripts/         # 本地前后端一键启动器（dev.mjs / dev-lib.mjs）
 ├── jshERP-boot/     # Spring Boot 2.7 后端（Java 11）
-├── jshERP-web/      # Vue 3 + Ant Design Vue 4 + Vite 前端（唯一 Web 端）
+├── jshERP-web/      # Vue 3 + Ant Design Vue 4 + Vite PC 前端（:3000）
+├── jshERP-h5/       # Vue 3 + Vant 4 + Vite 移动端 H5（:3001）
 ├── deploy/dev/      # 本机开发 MySQL 8 + Redis 6（Docker Compose）
 ├── deploy/docker/   # 生产 Docker / Nginx 部署示例
 └── *.md             # 方案、排查、升级记录
@@ -31,7 +34,19 @@ jshERP/
 ## 常用命令
 
 ```bash
-# 本机依赖（MySQL 8 + Redis 6，项目自带 compose）
+# 一键启动（仓库根目录，零外部依赖，无需在根目录 npm install）
+npm run dev              # 检查本地 MySQL/Redis 并启动 后端(:9999) + PC端(:3000)
+npm run dev:all          # 检查本地 MySQL/Redis 并启动 后端(:9999) + PC端(:3000) + H5端(:3001)
+npm run dev:no-deps      # 跳过 Docker 依赖检查（连外部库时使用），启动 后端 + PC端
+npm run dev:boot         # 仅启动后端（自动带 local profile）
+npm run dev:web          # 仅启动 PC 端（jshERP-web）
+npm run dev:h5           # 仅启动移动端 H5（jshERP-h5）
+npm run deps:up          # 仅检查并拉起 deploy/dev 的 MySQL + Redis（必要时自动 colima start）
+npm run deps:down        # 停止 deploy/dev 容器
+npm run install:all      # 一键安装 jshERP-web 与 jshERP-h5 依赖
+npm run test:dev-script  # 运行启动脚本单元测试（Node 内置 node:test）
+
+# 本机依赖（手动启停，项目自带 compose）
 colima start && (cd deploy/dev && docker compose up -d)
 # 凭据在 deploy/dev/.env：MySQL root/jsherp_dev_root，Redis 密码 jsherp_dev_redis
 
