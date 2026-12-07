@@ -23,6 +23,7 @@
 | V15 | `V15__add_last_deposit.sql` | 单据增加最终订金字段 |
 | V16 | `V16__add_app_version_platform_config.sql` | 平台配置增加手机端版本 |
 | V17 | `V17__fix_seed_name_encoding.sql` | 修复 V7/V9/V11 种子数据双重编码乱码（菜单/选项/字典） |
+| V18 | `V18__extend_serial_number_length.sql` | 扩展序列号相关字段长度（`sn_list` 12500、`serial_number` 600） |
 
 > 乱码成因：历史某次执行 V7/V9/V11 时连接字符集为 latin1（MySQL 为 cp1252），UTF-8 中文被二次编码入库；V14 只修复了 V8 的菜单。修复脚本使用 `UNHEX` 十六进制字面量并用 `HEX(col) LIKE 'C3%'` 做幂等判断，与客户端编码无关。
 

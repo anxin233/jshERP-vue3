@@ -64,8 +64,9 @@
           :minWidth="minWidth"
           :maxHeight="300"
           :rowNumber="false"
-          :rowSelection="rowCanEdit"
+          :rowSelection="true"
           :actionButton="rowCanEdit"
+          :actionDeleteButton="!rowCanEdit"
           :dragSortAndNumber="rowCanEdit"
           @valueChange="onValueChange"
           @added="onAdded"
@@ -310,7 +311,7 @@
         this.$refs.waitBillList.show('入库', '采购,销售退货', "1,3")
         this.$refs.waitBillList.title = "请选择采购入库或销售退货"
       },
-      waitBillListOk(selectBillDetailRows, linkNumber, remark) {
+      waitBillListOk(selectBillDetailRows, linkNumber, organId, remark) {
         this.rowCanEdit = false
         this.materialTable.columns[1].type = FormTypes.normal
         this.changeFormTypes(this.materialTable.columns, 'preNumber', 1)
@@ -332,6 +333,7 @@
           this.$nextTick(() => {
             this.form.setFieldsValue({
               'linkNumber': linkNumber,
+              'organId': organId,
               'remark': remark
             })
           })
